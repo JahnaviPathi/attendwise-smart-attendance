@@ -75,17 +75,21 @@ const classes = [
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [role, setRole] = useState<Role>("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [classId, setClassId] = useState(classes[0]?.id ?? "CSE-1");
+  const [secretCode, setSecretCode] = useState("");
 
   const canContinue = useMemo(() => {
     if (!email.includes("@")) return false;
     if (password.length < 3) return false;
+    if (mode === "signup" && name.trim().length < 2) return false;
+    if (mode === "signup" && role === "teacher" && secretCode !== "VIEW2026") return false;
     return true;
-  }, [email, password]);
+  }, [email, password, mode, name, role, secretCode]);
 
   return (
     <div className="min-h-dvh app-surface">
@@ -153,15 +157,15 @@ export default function LoginPage() {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="text-sm font-semibold" data-testid="text-login-title">
-                    Sign in
+                    {mode === "signin" ? "Sign in" : "Create an account"}
                   </div>
                   <div className="text-sm text-muted-foreground" data-testid="text-login-subtitle">
-                    Choose your role to see the right experience.
+                    {mode === "signin" ? "Choose your role to see the right experience." : "Join AttendWise to get started."}
                   </div>
                 </div>
                 <div className="hidden items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs text-muted-foreground sm:flex">
                   <UserRound className="size-4" />
-                  <span data-testid="text-login-hint">Demo login</span>
+                  <span data-testid="text-login-hint">Demo {mode === "signin" ? "login" : "registration"}</span>
                 </div>
               </div>
 
@@ -182,18 +186,40 @@ export default function LoginPage() {
                 </TabsList>
 
                 <div className="mt-4 grid gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="name" data-testid="label-name">
-                      Display name
-                    </Label>
-                    <Input
-                      id="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder={role === "teacher" ? "Ms. Rivera" : "Aisha K."}
-                      data-testid="input-name"
-                    />
+                  <div className="flex justify-center mb-2">
+                    <Tabs
+                      value={mode}
+                      onValueChange={(v) => setMode(v as "signin" | "signup")}
+                      className="w-full max-w-[200px]"
+                    >
+                      <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="signin">Sign In</TabsTrigger>
+                        <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                      </TabsList>
+                    </Tabs>
                   </div>
+
+                  {mode === "signup" && (
+                    <AnimatePresence mode="popLayout">
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="grid gap-2"
+                      >
+                        <Label htmlFor="name" data-testid="label-name">
+                          Display name
+                        </Label>
+                        <Input
+                          id="name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder={role === "teacher" ? "Ms. Rivera" : "Aisha K."}
+                          data-testid="input-name"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  )}
 
                   <div className="grid gap-2">
                     <Label htmlFor="email" data-testid="label-email">
@@ -209,7 +235,7 @@ export default function LoginPage() {
                     />
                   </div>
 
-                  {role === "student" && (
+                  {role === "student" && mode === "signup" && (
                     <div className="grid gap-2">
                       <Label htmlFor="class" data-testid="label-class">
                         Class / Section
@@ -250,6 +276,32 @@ export default function LoginPage() {
                         </optgroup>
                       </select>
                     </div>
+                  )}
+
+                  {role === "teacher" && mode === "signup" && (
+                    <AnimatePresence mode="popLayout">
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="grid gap-2"
+                      >
+                        <Label htmlFor="secretCode" data-testid="label-secret-code">
+                          Teacher Secret Code
+                        </Label>
+                        <Input
+                          id="secretCode"
+                          type="password"
+                          value={secretCode}
+                          onChange={(e) => setSecretCode(e.target.value)}
+                          placeholder="Enter faculty code"
+                          data-testid="input-secret-code"
+                        />
+                        <div className="text-[10px] text-muted-foreground">
+                          Hint: The code is VIEW2026
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
                   )}
 
                   <div className="grid gap-2">
