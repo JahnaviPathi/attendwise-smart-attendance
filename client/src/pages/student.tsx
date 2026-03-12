@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Camera,
   CheckCircle2,
@@ -9,7 +9,15 @@ import {
   Loader2,
   LogOut,
   ShieldCheck,
-  Sparkles,
+  History,
+  MapPin,
+  CalendarCheck,
+  User,
+  BrainCircuit,
+  Smile,
+  Meh,
+  Frown,
+  Activity
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -18,91 +26,81 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 type AttendanceStatus = "idle" | "requesting" | "ready" | "capturing" | "success" | "denied";
+type LocationStatus = "checking" | "inside" | "outside" | "error";
 
-function TopBar({ onExit }: { onExit: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
-          <Sparkles className="size-5" />
-        </div>
-        <div>
-          <div className="text-sm font-semibold" data-testid="text-student-title">
-            Student check-in
-          </div>
-          <div className="text-xs text-muted-foreground" data-testid="text-student-subtitle">
-            Attendance + wellbeing (prototype)
-          </div>
-        </div>
-      </div>
+// Haversine formula to calculate distance in meters
+function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371e3; // Earth's radius in meters
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
 
-      <Button variant="outline" onClick={onExit} data-testid="button-exit">
-        <LogOut className="mr-2 size-4" />
-        Exit
-      </Button>
-    </div>
-  );
+  const a =
+    Math.sin(dp / 2) * Math.sin(dp / 2) +
+    Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c; // Distance in meters
 }
 
-function StepPill({
-  label,
-  active,
-  done,
-}: {
-  label: string;
-  active?: boolean;
-  done?: boolean;
-}) {
-  return (
-    <div
-      className={
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs " +
-        (active ? "bg-background" : "bg-background/40")
-      }
-      data-testid={`pill-step-${label.toLowerCase().replace(/\s+/g, "-")}`}
-    >
-      {done ? (
-        <CheckCircle2 className="size-3.5 text-emerald-600" />
-      ) : (
-        <span
-          className={
-            "grid size-4 place-items-center rounded-full text-[10px] " +
-            (active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")
-          }
-        >
-          {active ? "•" : ""}
-        </span>
-      )}
-      <span className={done ? "text-foreground" : "text-muted-foreground"}>{label}</span>
-    </div>
-  );
-}
+const VIEW_LAT = 17.7296;
+const VIEW_LON = 83.3070;
+const MAX_DISTANCE_METERS = 200;
+
+// Dummy History Data
+const historyData = [
+  { date: "Oct 24, 2023", time: "08:45 AM", status: "Present", stress: 30, mood: "Happy", location: "VIEW Campus" },
+  { date: "Oct 23, 2023", time: "08:50 AM", status: "Present", stress: 45, mood: "Neutral", location: "VIEW Campus" },
+  { date: "Oct 22, 2023", time: "08:40 AM", status: "Present", stress: 60, mood: "Sad", location: "VIEW Campus" },
+  { date: "Oct 21, 2023", time: "08:48 AM", status: "Present", stress: 20, mood: "Happy", location: "VIEW Campus" },
+  { date: "Oct 20, 2023", time: "08:55 AM", status: "Late", stress: 70, mood: "Neutral", location: "VIEW Campus" },
+];
 
 export default function StudentPage() {
   const [, setLocation] = useLocation();
+  const [activeTab, setActiveTab] = useState<"attendance" | "history">("attendance");
+
+  // Attendance State
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  
+  // Location
+  const [locStatus, setLocStatus] = useState<LocationStatus>("checking");
+  const [userLoc, setUserLoc] = useState<{lat: number, lon: number} | null>(null);
+  const [distMeters, setDistMeters] = useState<number | null>(null);
+
+  // Camera
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  const [status, setStatus] = useState<AttendanceStatus>("idle");
+  const [camStatus, setCamStatus] = useState<AttendanceStatus>("idle");
   const [confidence, setConfidence] = useState(12);
   const [captureProgress, setCaptureProgress] = useState(0);
   const [markedAt, setMarkedAt] = useState<Date | null>(null);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
 
+  // Wellbeing
+  const [understanding, setUnderstanding] = useState(70);
+  const [sleepiness, setSleepiness] = useState(30);
   const [stress, setStress] = useState(35);
-  const [sleep, setSleep] = useState(65);
-  const [notes, setNotes] = useState("");
+  const [mood, setMood] = useState<"Happy" | "Neutral" | "Sad">("Neutral");
   const [submitted, setSubmitted] = useState(false);
 
-  const canSubmit = useMemo(() => {
-    if (submitted) return false;
-    return true;
-  }, [submitted]);
+  // History Data
+  const [history, setHistory] = useState(historyData);
 
+  // Stop camera when unmounting
   useEffect(() => {
     return () => {
       if (streamRef.current) {
@@ -111,9 +109,47 @@ export default function StudentPage() {
     };
   }, []);
 
+  // Location Verification
+  useEffect(() => {
+    if (activeTab === "attendance" && step === 1) {
+      checkLocation();
+    }
+  }, [activeTab, step]);
+
+  const checkLocation = () => {
+    setLocStatus("checking");
+    if (!navigator.geolocation) {
+      setLocStatus("error");
+      toast.error("Geolocation is not supported by your browser");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setUserLoc({ lat: latitude, lon: longitude });
+        const distance = getDistance(latitude, longitude, VIEW_LAT, VIEW_LON);
+        setDistMeters(distance);
+        
+        if (distance <= MAX_DISTANCE_METERS) {
+          setLocStatus("inside");
+        } else {
+          setLocStatus("outside");
+        }
+      },
+      (error) => {
+        console.error(error);
+        setLocStatus("error");
+        toast.error("Failed to get location. Please allow location access.");
+      },
+      { enableHighAccuracy: true }
+    );
+  };
+
+  // Camera Functions
   async function startCamera() {
     try {
-      setStatus("requesting");
+      setCamStatus("requesting");
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
         audio: false,
@@ -123,13 +159,10 @@ export default function StudentPage() {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
-      setStatus("ready");
-      toast.message("Camera ready", { description: "Align your face in the frame." });
+      setCamStatus("ready");
     } catch {
-      setStatus("denied");
-      toast.error("Camera permission blocked", {
-        description: "Allow camera access to continue (prototype).",
-      });
+      setCamStatus("denied");
+      toast.error("Camera permission blocked. Please allow camera access.");
     }
   }
 
@@ -143,8 +176,8 @@ export default function StudentPage() {
   }
 
   async function markAttendance() {
-    if (status !== "ready") return;
-    setStatus("capturing");
+    if (camStatus !== "ready") return;
+    setCamStatus("capturing");
     setCaptureProgress(0);
 
     const t0 = performance.now();
@@ -158,318 +191,499 @@ export default function StudentPage() {
       if (p < 1) {
         requestAnimationFrame(loop);
       } else {
+        // Capture photo
+        if (videoRef.current) {
+          const canvas = document.createElement("canvas");
+          canvas.width = videoRef.current.videoWidth;
+          canvas.height = videoRef.current.videoHeight;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(videoRef.current, 0, 0);
+            setPhotoDataUrl(canvas.toDataURL("image/jpeg"));
+          }
+        }
+        
         setMarkedAt(new Date());
-        setStatus("success");
-        toast.success("Attendance marked", {
-          description: "Saved locally for this prototype session.",
-        });
+        setCamStatus("success");
+        
+        // Stop stream
+        if (streamRef.current) {
+          for (const t of streamRef.current.getTracks()) t.stop();
+          streamRef.current = null;
+        }
+
+        setTimeout(() => setStep(3), 1000);
       }
     };
-
     requestAnimationFrame(loop);
   }
 
+  const handleSubmitWellbeing = () => {
+    setSubmitted(true);
+    toast.success("Attendance & Wellbeing Checked In Successfully!");
+    
+    // Add to history
+    const newRecord = {
+      date: "Today",
+      time: markedAt ? markedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString(),
+      status: "Present",
+      stress: stress,
+      mood: mood,
+      location: "VIEW Campus"
+    };
+    setHistory([newRecord, ...history]);
+  };
+
+  const handleSignOut = () => {
+    if (streamRef.current) {
+      for (const t of streamRef.current.getTracks()) t.stop();
+    }
+    setLocation("/login");
+  };
+
   return (
-    <div className="min-h-dvh app-surface">
-      <div className="pointer-events-none absolute inset-0 subtle-grid" />
-
-      <div className="relative mx-auto max-w-6xl px-4 py-8">
-        <TopBar
-          onExit={() => {
-            if (streamRef.current) {
-              for (const t of streamRef.current.getTracks()) t.stop();
-              streamRef.current = null;
-            }
-            setLocation("/login");
-          }}
-        />
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
-          <Card className="glass noise-overlay overflow-hidden lg:col-span-7">
-            <div className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-sm font-semibold" data-testid="text-attendance-title">
-                    Attendance
-                  </div>
-                  <div className="text-sm text-muted-foreground" data-testid="text-attendance-subtitle">
-                    Use the camera step to verify presence.
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <StepPill label="Camera" active={status !== "success"} done={status === "success"} />
-                  <StepPill label="Confirm" active={status === "capturing"} />
-                </div>
-              </div>
-
-              <Separator className="my-5" />
-
-              <div className="grid gap-4">
-                <div className="relative overflow-hidden rounded-2xl border bg-background/40">
-                  <div className="aspect-video">
-                    <video
-                      ref={videoRef}
-                      className="h-full w-full object-cover"
-                      playsInline
-                      muted
-                      data-testid="video-camera"
-                    />
-                  </div>
-
-                  <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground shadow-sm">
-                      <Camera className="size-4" />
-                      <span data-testid="text-camera-status">
-                        {status === "idle" && "Camera off"}
-                        {status === "requesting" && "Requesting…"}
-                        {status === "ready" && "Ready"}
-                        {status === "capturing" && "Capturing…"}
-                        {status === "success" && "Marked"}
-                        {status === "denied" && "Permission blocked"}
-                      </span>
-                    </div>
-
-                    <div className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground shadow-sm">
-                      <ShieldCheck className="size-4" />
-                      <span data-testid="text-privacy-hint">On-device in real build</span>
-                    </div>
-
-                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                      <div className="size-[78%] rounded-[2rem] border border-white/40 shadow-[0_0_0_1px_rgba(0,0,0,.2)]" />
-                    </div>
-
-                    <div className="absolute bottom-4 left-4 right-4">
-                      <div className="flex items-center justify-between gap-3 rounded-2xl border bg-background/70 px-4 py-3 shadow-sm">
-                        <div className="min-w-0">
-                          <div className="text-xs text-muted-foreground" data-testid="text-confidence-label">
-                            Face match confidence (prototype)
-                          </div>
-                          <div
-                            className="text-sm font-semibold"
-                            data-testid="text-confidence-value"
-                          >
-                            {confidence}%
-                          </div>
-                        </div>
-                        <div className="w-40 sm:w-56">
-                          <Progress value={confidence} data-testid="progress-confidence" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {status === "capturing" && (
-                  <div className="rounded-2xl border bg-background/50 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm font-medium" data-testid="text-capture-progress-label">
-                        Verifying…
-                      </div>
-                      <div className="text-sm text-muted-foreground" data-testid="text-capture-progress-value">
-                        {captureProgress}%
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <Progress value={captureProgress} data-testid="progress-capture" />
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant={status === "ready" ? "default" : "secondary"}
-                    onClick={startCamera}
-                    disabled={status === "requesting" || status === "capturing" || status === "success"}
-                    data-testid="button-start-camera"
-                  >
-                    {status === "requesting" ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                        Starting…
-                      </>
-                    ) : (
-                      <>
-                        <Camera className="mr-2 size-4" />
-                        Start camera
-                      </>
-                    )}
-                  </Button>
-
-                  <Button
-                    onClick={markAttendance}
-                    disabled={status !== "ready"}
-                    data-testid="button-mark-attendance"
-                  >
-                    Mark attendance
-                    <ChevronRight className="ml-2 size-4" />
-                  </Button>
-
-                  {status === "denied" && (
-                    <div className="inline-flex items-center gap-2 rounded-xl border bg-background/50 px-3 py-2 text-xs text-muted-foreground">
-                      <CircleAlert className="size-4" />
-                      <span data-testid="text-camera-denied">Enable camera permission to proceed.</span>
-                    </div>
-                  )}
-
-                  {status === "success" && markedAt && (
-                    <Badge className="bg-emerald-600 text-white" data-testid="badge-attendance-marked">
-                      Marked {markedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="text-xs text-muted-foreground" data-testid="text-attendance-disclaimer">
-                  This mockup simulates face detection confidence. A real implementation would run
-                  face detection locally and store only the minimum necessary data.
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="glass noise-overlay overflow-hidden lg:col-span-5">
-            <div className="p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold" data-testid="text-wellbeing-title">
-                    Wellbeing check-in
-                  </div>
-                  <div className="text-sm text-muted-foreground" data-testid="text-wellbeing-subtitle">
-                    Quick pulse to help spot patterns.
-                  </div>
-                </div>
-                <Badge variant="secondary" data-testid="badge-60sec">~60 sec</Badge>
-              </div>
-
-              <Separator className="my-5" />
-
-              <Tabs defaultValue="stress" data-testid="tabs-wellbeing">
-                <TabsList className="grid w-full grid-cols-2" data-testid="tablist-wellbeing">
-                  <TabsTrigger value="stress" data-testid="tab-wellbeing-stress">
-                    Stress
-                  </TabsTrigger>
-                  <TabsTrigger value="sleep" data-testid="tab-wellbeing-sleep">
-                    Sleep
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="stress" className="mt-4 space-y-4">
-                  <div className="rounded-2xl border bg-background/50 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm font-medium" data-testid="text-stress-label">
-                        How stressed do you feel right now?
-                      </div>
-                      <div className="text-sm font-semibold" data-testid="text-stress-value">
-                        {stress}/100
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <Slider
-                        value={[stress]}
-                        onValueChange={(v) => setStress(v[0] ?? 0)}
-                        max={100}
-                        step={1}
-                        data-testid="slider-stress"
-                      />
-                    </div>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                      <Flame className="size-4" />
-                      <span data-testid="text-stress-hint">Tip: pick your first honest number.</span>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium" data-testid="text-notes-label">
-                      Optional note
-                    </div>
-                    <Textarea
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Anything you want your teacher to know?"
-                      className="min-h-24"
-                      data-testid="textarea-notes"
-                    />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="sleep" className="mt-4 space-y-4">
-                  <div className="rounded-2xl border bg-background/50 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-sm font-medium" data-testid="text-sleep-label">
-                        How rested do you feel?
-                      </div>
-                      <div className="text-sm font-semibold" data-testid="text-sleep-value">
-                        {sleep}/100
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <Slider
-                        value={[sleep]}
-                        onValueChange={(v) => setSleep(v[0] ?? 0)}
-                        max={100}
-                        step={1}
-                        data-testid="slider-sleep"
-                      />
-                    </div>
-                    <div className="mt-3 text-xs text-muted-foreground" data-testid="text-sleep-hint">
-                      Higher = you feel more rested.
-                    </div>
-                  </div>
-                </TabsContent>
-              </Tabs>
-
-              <Separator className="my-5" />
-
-              <div className="flex flex-col gap-3">
-                <Button
-                  disabled={!canSubmit}
-                  onClick={() => {
-                    setSubmitted(true);
-                    toast.success("Check-in submitted", {
-                      description: "Saved locally for this prototype session.",
-                    });
-                  }}
-                  data-testid="button-submit-checkin"
-                >
-                  Submit check-in
-                </Button>
-
-                <div className="rounded-2xl border bg-background/50 p-4">
-                  <div className="text-xs text-muted-foreground" data-testid="text-wellbeing-summary-label">
-                    Summary
-                  </div>
-                  <div className="mt-1 text-sm" data-testid="text-wellbeing-summary">
-                    Stress: <span className="font-semibold">{stress}/100</span> · Sleep: <span className="font-semibold">{sleep}/100</span>
-                    {notes.trim().length ? (
-                      <>
-                        {" "}· Note: <span className="font-semibold">{notes.trim().slice(0, 40)}{notes.trim().length > 40 ? "…" : ""}</span>
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-
-                {submitted && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="rounded-2xl border bg-emerald-500/10 p-4 text-sm"
-                    data-testid="status-checkin-submitted"
-                  >
-                    <div className="flex items-center gap-2 font-medium text-emerald-700">
-                      <CheckCircle2 className="size-4" />
-                      Submitted
-                    </div>
-                    <div className="mt-1 text-muted-foreground">
-                      In a real build, this would be stored securely and visible in the teacher dashboard.
-                    </div>
-                  </motion.div>
-                )}
-              </div>
-            </div>
-          </Card>
+    <div className="flex min-h-screen bg-background">
+      {/* Left Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r bg-card lg:flex">
+        <div className="flex h-16 items-center gap-2 border-b px-6">
+          <div className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <BrainCircuit className="size-5" />
+          </div>
+          <span className="font-semibold tracking-tight text-foreground">VIEW(A) Wellbeing</span>
         </div>
-      </div>
+        
+        <div className="flex-1 overflow-y-auto py-4">
+          <nav className="space-y-1 px-3">
+            <button
+              onClick={() => setActiveTab("attendance")}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+                activeTab === "attendance"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <CalendarCheck className="size-4" />
+              Mark Attendance
+            </button>
+            <button
+              onClick={() => setActiveTab("history")}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+                activeTab === "history"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <History className="size-4" />
+              My History
+            </button>
+          </nav>
+        </div>
+
+        <div className="border-t p-4">
+          <div className="mb-4 flex items-center gap-3 px-2">
+            <div className="grid size-9 place-items-center rounded-full bg-muted">
+              <User className="size-5 text-muted-foreground" />
+            </div>
+            <div>
+              <div className="text-sm font-medium">Aisha K.</div>
+              <div className="text-xs text-muted-foreground">Student • 21X41A0501</div>
+            </div>
+          </div>
+          <Button variant="outline" className="w-full justify-start" onClick={handleSignOut}>
+            <LogOut className="mr-2 size-4" />
+            Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 lg:pl-64">
+        {/* Mobile Header */}
+        <div className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background px-4 lg:hidden">
+          <div className="flex items-center gap-2">
+            <BrainCircuit className="size-5 text-primary" />
+            <span className="font-semibold">VIEW(A)</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={handleSignOut}>
+            <LogOut className="size-5" />
+          </Button>
+        </div>
+
+        {/* Mobile Nav */}
+        <div className="flex border-b px-2 pt-2 lg:hidden overflow-x-auto no-scrollbar bg-background">
+          <button
+            onClick={() => setActiveTab("attendance")}
+            className={`px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 ${
+              activeTab === "attendance" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
+            }`}
+          >
+            Mark Attendance
+          </button>
+          <button
+            onClick={() => setActiveTab("history")}
+            className={`px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 ${
+              activeTab === "history" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
+            }`}
+          >
+            My History
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
+          {activeTab === "attendance" ? (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight">Mark Attendance</h1>
+                <p className="text-muted-foreground">Complete your daily check-in and wellbeing pulse.</p>
+              </div>
+
+              {/* Progress Steps */}
+              <div className="flex items-center justify-between relative max-w-2xl mx-auto mb-8">
+                <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 bg-muted z-0"></div>
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-primary z-0 transition-all duration-500" style={{ width: `${(step - 1) * 50}%` }}></div>
+                
+                <div className={`relative z-10 flex flex-col items-center gap-2 ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <div className={`grid size-8 rounded-full border-2 bg-background ${step >= 1 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'} place-items-center font-semibold text-sm`}>
+                    {step > 1 ? <CheckCircle2 className="size-5" /> : "1"}
+                  </div>
+                  <span className="text-xs font-medium bg-background px-1">Location</span>
+                </div>
+                
+                <div className={`relative z-10 flex flex-col items-center gap-2 ${step >= 2 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <div className={`grid size-8 rounded-full border-2 bg-background ${step >= 2 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'} place-items-center font-semibold text-sm`}>
+                    {step > 2 ? <CheckCircle2 className="size-5" /> : "2"}
+                  </div>
+                  <span className="text-xs font-medium bg-background px-1">Camera</span>
+                </div>
+                
+                <div className={`relative z-10 flex flex-col items-center gap-2 ${step >= 3 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <div className={`grid size-8 rounded-full border-2 bg-background ${step >= 3 ? 'border-primary text-primary' : 'border-muted text-muted-foreground'} place-items-center font-semibold text-sm`}>
+                    {submitted ? <CheckCircle2 className="size-5" /> : "3"}
+                  </div>
+                  <span className="text-xs font-medium bg-background px-1">Wellbeing</span>
+                </div>
+              </div>
+
+              <div className="max-w-2xl mx-auto">
+                {/* Step 1: Location */}
+                {step === 1 && (
+                  <Card className="p-6">
+                    <div className="flex flex-col items-center text-center space-y-4">
+                      <div className={`p-4 rounded-full ${locStatus === 'inside' ? 'bg-emerald-100 text-emerald-600' : locStatus === 'outside' || locStatus === 'error' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
+                        <MapPin className="size-8" />
+                      </div>
+                      <h2 className="text-xl font-semibold">Location Verification</h2>
+                      
+                      <div className="max-w-md text-sm text-muted-foreground">
+                        <p>We need to verify you are on campus to mark attendance.</p>
+                        <p className="mt-2 font-medium">Allowed Area: Vignan's Institute of Engineering for Women (VIEW), Visakhapatnam.</p>
+                      </div>
+
+                      <div className="w-full p-4 rounded-xl bg-muted/50 border flex flex-col items-center justify-center gap-2 min-h-[120px]">
+                        {locStatus === "checking" && (
+                          <>
+                            <Loader2 className="size-6 animate-spin text-primary" />
+                            <p className="text-sm font-medium">Checking your location...</p>
+                          </>
+                        )}
+                        {locStatus === "inside" && (
+                          <>
+                            <CheckCircle2 className="size-8 text-emerald-500" />
+                            <p className="text-sm font-medium text-emerald-600">Location Verified: Inside Campus</p>
+                            {distMeters !== null && <p className="text-xs text-muted-foreground">{Math.round(distMeters)} meters from center</p>}
+                          </>
+                        )}
+                        {(locStatus === "outside" || locStatus === "error") && (
+                          <>
+                            <CircleAlert className="size-8 text-destructive" />
+                            <p className="text-sm font-medium text-destructive">
+                              {locStatus === "error" ? "Location access denied or unavailable." : "You are not inside VIEW campus."}
+                            </p>
+                            <p className="text-xs text-muted-foreground text-center mt-1">
+                              {locStatus === "outside" && distMeters !== null 
+                                ? `You are ${Math.round(distMeters)} meters away. Must be within 200m.` 
+                                : "Attendance cannot be marked."}
+                            </p>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="flex gap-3 w-full pt-4">
+                        <Button variant="outline" className="flex-1" onClick={checkLocation}>Retry Location</Button>
+                        <Button className="flex-1" disabled={locStatus !== "inside"} onClick={() => setStep(2)}>
+                          Continue
+                          <ChevronRight className="ml-2 size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Step 2: Camera */}
+                {step === 2 && (
+                  <Card className="p-6">
+                    <div className="flex flex-col space-y-4">
+                      <div>
+                        <h2 className="text-xl font-semibold">Camera Check-in</h2>
+                        <p className="text-sm text-muted-foreground">Position your face inside the circle.</p>
+                      </div>
+
+                      <div className="relative overflow-hidden rounded-2xl border bg-black min-h-[300px] flex items-center justify-center">
+                        {camStatus === "idle" && (
+                          <div className="text-center text-white/70 p-6">
+                            <Camera className="size-12 mx-auto mb-3 opacity-50" />
+                            <p>Camera is off</p>
+                          </div>
+                        )}
+                        
+                        <video
+                          ref={videoRef}
+                          className={`absolute inset-0 h-full w-full object-cover ${camStatus === 'idle' ? 'hidden' : 'block'}`}
+                          playsInline
+                          muted
+                        />
+
+                        {camStatus !== "idle" && (
+                          <div className="absolute inset-0 pointer-events-none">
+                            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                              <div className={`size-[220px] rounded-full border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] ${camStatus === 'capturing' ? 'border-primary animate-pulse' : camStatus === 'success' ? 'border-emerald-500' : 'border-white/50'}`} />
+                            </div>
+
+                            {camStatus === "capturing" && (
+                              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-64 bg-background/90 backdrop-blur rounded-full p-2 flex items-center gap-3 border shadow-lg">
+                                <Progress value={captureProgress} className="h-2 flex-1" />
+                                <span className="text-xs font-semibold">{captureProgress}%</span>
+                              </div>
+                            )}
+                            
+                            {camStatus === "success" && (
+                              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg flex items-center gap-2">
+                                <CheckCircle2 className="size-4" />
+                                Captured Successfully
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex gap-3 pt-2">
+                        <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
+                        {camStatus === "idle" || camStatus === "denied" ? (
+                          <Button className="flex-1" onClick={startCamera}>
+                            <Camera className="mr-2 size-4" /> Start Camera
+                          </Button>
+                        ) : (
+                          <Button className="flex-1" disabled={camStatus !== "ready"} onClick={markAttendance}>
+                            Capture & Mark Attendance
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Step 3: Wellbeing */}
+                {step === 3 && (
+                  <Card className="p-6">
+                    {!submitted ? (
+                      <div className="space-y-6">
+                        <div>
+                          <h2 className="text-xl font-semibold">Daily Wellbeing Check</h2>
+                          <p className="text-sm text-muted-foreground">How are you feeling today?</p>
+                        </div>
+
+                        <div className="space-y-5">
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <label className="text-sm font-medium">Academic Understanding</label>
+                              <span className="text-xs text-muted-foreground">{understanding}%</span>
+                            </div>
+                            <Slider value={[understanding]} onValueChange={(v) => setUnderstanding(v[0])} max={100} step={5} />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>Lost</span>
+                              <span>Following well</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <label className="text-sm font-medium">Sleepiness Level</label>
+                              <span className="text-xs text-muted-foreground">{sleepiness}%</span>
+                            </div>
+                            <Slider value={[sleepiness]} onValueChange={(v) => setSleepiness(v[0])} max={100} step={5} />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>Wide awake</span>
+                              <span>Very sleepy</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                              <label className="text-sm font-medium">Stress Level</label>
+                              <span className="text-xs text-muted-foreground">{stress}%</span>
+                            </div>
+                            <Slider value={[stress]} onValueChange={(v) => setStress(v[0])} max={100} step={5} className="[&_[role=slider]]:border-rose-500 [&_[data-orientation=horizontal]]:bg-rose-500" />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>Relaxed</span>
+                              <span>Stressed</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3 pt-2">
+                            <label className="text-sm font-medium">Overall Mood</label>
+                            <div className="grid grid-cols-3 gap-3">
+                              <button 
+                                onClick={() => setMood("Happy")}
+                                className={`flex flex-col items-center gap-2 p-3 rounded-xl border ${mood === 'Happy' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20' : 'hover:bg-muted'}`}
+                              >
+                                <Smile className="size-6" />
+                                <span className="text-xs font-medium">Happy</span>
+                              </button>
+                              <button 
+                                onClick={() => setMood("Neutral")}
+                                className={`flex flex-col items-center gap-2 p-3 rounded-xl border ${mood === 'Neutral' ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500/20' : 'hover:bg-muted'}`}
+                              >
+                                <Meh className="size-6" />
+                                <span className="text-xs font-medium">Neutral</span>
+                              </button>
+                              <button 
+                                onClick={() => setMood("Sad")}
+                                className={`flex flex-col items-center gap-2 p-3 rounded-xl border ${mood === 'Sad' ? 'border-rose-500 bg-rose-50 text-rose-700 ring-1 ring-rose-500/20' : 'hover:bg-muted'}`}
+                              >
+                                <Frown className="size-6" />
+                                <span className="text-xs font-medium">Stressed/Sad</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-3 pt-4">
+                          <Button className="w-full" onClick={handleSubmitWellbeing}>Submit Check-in</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="py-8 flex flex-col items-center text-center space-y-4">
+                        <div className="size-16 rounded-full bg-emerald-100 flex items-center justify-center">
+                          <CheckCircle2 className="size-8 text-emerald-600" />
+                        </div>
+                        <h2 className="text-2xl font-bold">All Set for Today!</h2>
+                        <p className="text-muted-foreground max-w-sm">Your attendance and wellbeing data have been recorded. Have a great day at VIEW!</p>
+                        
+                        <div className="grid grid-cols-2 gap-4 w-full mt-6 max-w-sm">
+                          <div className="border rounded-xl p-3 bg-muted/30">
+                            <div className="text-xs text-muted-foreground mb-1">Time Marked</div>
+                            <div className="font-semibold">{markedAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '08:45 AM'}</div>
+                          </div>
+                          <div className="border rounded-xl p-3 bg-muted/30">
+                            <div className="text-xs text-muted-foreground mb-1">Status</div>
+                            <div className="font-semibold text-emerald-600">Present</div>
+                          </div>
+                        </div>
+                        
+                        <Button variant="outline" className="mt-6" onClick={() => setActiveTab("history")}>
+                          View My History
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight">My History</h1>
+                <p className="text-muted-foreground">View your past attendance and wellbeing trends.</p>
+              </div>
+
+              <div className="grid gap-6">
+                <Card className="p-6">
+                  <div className="flex items-center gap-2 mb-6">
+                    <Activity className="size-5 text-primary" />
+                    <h3 className="font-semibold">Wellbeing Trends (Stress)</h3>
+                  </div>
+                  <div className="h-[250px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={[...history].reverse()} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                        <XAxis dataKey="date" tick={{fontSize: 12}} tickLine={false} axisLine={false} dy={10} />
+                        <YAxis tick={{fontSize: 12}} tickLine={false} axisLine={false} dx={-10} domain={[0, 100]} />
+                        <RechartsTooltip 
+                          contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        />
+                        <Line type="monotone" dataKey="stress" stroke="#0ea5e9" strokeWidth={3} dot={{r: 4, fill: "#0ea5e9"}} activeDot={{r: 6}} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-muted/50 text-muted-foreground text-xs uppercase">
+                        <tr>
+                          <th className="px-6 py-4 font-medium">Date & Time</th>
+                          <th className="px-6 py-4 font-medium">Photo</th>
+                          <th className="px-6 py-4 font-medium">Status</th>
+                          <th className="px-6 py-4 font-medium">Location</th>
+                          <th className="px-6 py-4 font-medium">Stress</th>
+                          <th className="px-6 py-4 font-medium">Mood</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {history.map((record, i) => (
+                          <tr key={i} className="bg-card hover:bg-muted/30 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="font-medium">{record.date}</div>
+                              <div className="text-muted-foreground text-xs">{record.time}</div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="size-10 rounded-lg bg-muted overflow-hidden border">
+                                {i === 0 && photoDataUrl ? (
+                                  <img src={photoDataUrl} alt="Capture" className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-primary/5 text-primary">
+                                    <User className="size-4" />
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <Badge variant={record.status === 'Present' ? 'default' : 'destructive'} className={record.status === 'Present' ? 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 border-emerald-200' : ''}>
+                                {record.status}
+                              </Badge>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-1.5 text-muted-foreground">
+                                <MapPin className="size-3.5" />
+                                <span>{record.location}</span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium">{record.stress}</span>
+                                <Progress value={record.stress} className="w-16 h-1.5" />
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-1.5">
+                                {record.mood === 'Happy' && <Smile className="size-4 text-emerald-500" />}
+                                {record.mood === 'Neutral' && <Meh className="size-4 text-blue-500" />}
+                                {record.mood === 'Sad' && <Frown className="size-4 text-rose-500" />}
+                                <span>{record.mood}</span>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }
