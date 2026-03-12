@@ -64,17 +64,26 @@ type StressRecord = {
 };
 
 const classes = [
-  { id: "8A", label: "Class 8A" },
-  { id: "8B", label: "Class 8B" },
-  { id: "9A", label: "Class 9A" },
+  { id: "CSE-1", label: "CSE 1st Year" },
+  { id: "CSE-2", label: "CSE 2nd Year" },
+  { id: "CSE-3", label: "CSE 3rd Year" },
+  { id: "CSE-4", label: "CSE 4th Year" },
+  { id: "CSD-1", label: "CSD 1st Year" },
+  { id: "CSM-1", label: "CSM 1st Year" },
+  { id: "CAI-1", label: "CAI 1st Year" },
+  { id: "CSC-1", label: "CSC 1st Year" },
+  { id: "IT-1", label: "IT 1st Year" },
+  { id: "ECE-1", label: "ECE 1st Year" },
+  { id: "EEE-1", label: "EEE 1st Year" },
+  { id: "MECH-1", label: "MECH 1st Year" },
 ];
 
 const students: Student[] = [
-  { id: "s1", name: "Aisha Khan", classId: "8A" },
-  { id: "s2", name: "Noah Patel", classId: "8A" },
-  { id: "s3", name: "Sofia Chen", classId: "8B" },
-  { id: "s4", name: "Mateo Garcia", classId: "9A" },
-  { id: "s5", name: "Lina Ibrahim", classId: "9A" },
+  { id: "s1", name: "Aisha Khan", classId: "CSE-1" },
+  { id: "s2", name: "Noah Patel", classId: "CSE-1" },
+  { id: "s3", name: "Sofia Chen", classId: "CSD-1" },
+  { id: "s4", name: "Mateo Garcia", classId: "IT-1" },
+  { id: "s5", name: "Lina Ibrahim", classId: "ECE-1" },
 ];
 
 const attendance: AttendanceRecord[] = [
@@ -152,7 +161,7 @@ function StatCard({
 
 export default function TeacherPage() {
   const [, setLocation] = useLocation();
-  const [classId, setClassId] = useState(classes[0]?.id ?? "8A");
+  const [classId, setClassId] = useState(classes[0]?.id ?? "CSE-1");
   const [query, setQuery] = useState("");
 
   const classStudents = useMemo(() => {
