@@ -286,7 +286,7 @@ export default function StudentPage() {
             </div>
             <div>
               <div className="text-sm font-medium">Aisha K.</div>
-              <div className="text-xs text-muted-foreground">Student • 21X41A0501</div>
+              <div className="text-xs text-muted-foreground">Student • 21NM1A0501</div>
             </div>
           </div>
           <Button variant="outline" className="w-full justify-start" onClick={handleSignOut}>

@@ -85,11 +85,11 @@ const classes = [
 ];
 
 const students: Student[] = [
-  { id: "s1", name: "Aisha Khan", rollNumber: "21X1A0501", classId: "CSM-1", status: "active" },
-  { id: "s2", name: "Noah Patel", rollNumber: "21X1A0502", classId: "CSM-1", status: "active" },
-  { id: "s3", name: "Sofia Chen", rollNumber: "21X1A0503", classId: "CSM-1", status: "active" },
-  { id: "s4", name: "Mateo Garcia", rollNumber: "21X1A0504", classId: "CSM-1", status: "active" },
-  { id: "s5", name: "Lina Ibrahim", rollNumber: "20X1A0501", classId: "CSE-2", status: "active" },
+  { id: "s1", name: "Aisha Khan", rollNumber: "21NM1A0501", classId: "CSM-1", status: "active" },
+  { id: "s2", name: "Noah Patel", rollNumber: "21NM1A0502", classId: "CSM-1", status: "active" },
+  { id: "s3", name: "Sofia Chen", rollNumber: "21NM1A0503", classId: "CSM-1", status: "active" },
+  { id: "s4", name: "Mateo Garcia", rollNumber: "21NM1A0504", classId: "CSM-1", status: "active" },
+  { id: "s5", name: "Lina Ibrahim", rollNumber: "20NM1A0501", classId: "CSE-2", status: "active" },
 ];
 
 const mockAttendance: AttendanceRecord[] = [

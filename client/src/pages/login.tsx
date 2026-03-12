@@ -263,7 +263,7 @@ export default function LoginPage() {
                               </Label>
                               <Input
                                 id="rollNumber"
-                                placeholder="e.g. 21X41A0501"
+                                placeholder="e.g. 21NM1A0501"
                                 className="bg-muted/30 focus-visible:bg-transparent"
                                 data-testid="input-roll-number"
                               />
