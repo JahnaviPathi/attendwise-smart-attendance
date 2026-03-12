@@ -182,7 +182,7 @@ export default function LoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder={role === "teacher" ? "teacher@school.edu" : "student@school.edu"}
+                      placeholder={role === "teacher" ? "teacher@view.edu" : "student@view.edu"}
                       data-testid="input-email"
                     />
                   </div>
