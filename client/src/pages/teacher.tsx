@@ -537,8 +537,7 @@ export default function TeacherPage() {
                   className="mt-4 rounded-2xl border bg-background/50 p-4 text-sm text-muted-foreground"
                   data-testid="text-wellbeing-disclaimer"
                 >
-                  This prototype uses mock data. If you want real logins, secure Firebase storage, and
-                  role-based access enforcement, we’ll need to upgrade this prototype into a full app.
+                  This demo uses mock data. Real data storage requires a backend.
                 </motion.div>
               </TabsContent>
             </Tabs>

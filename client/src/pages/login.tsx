@@ -108,7 +108,7 @@ export default function LoginPage() {
                 className="h1-display text-balance text-4xl font-semibold leading-[1.05] sm:text-5xl"
                 data-testid="text-app-title"
               >
-                AttendWise
+                VIEW(A) Attendance
               </h1>
               <p
                 className="max-w-xl text-pretty text-base text-muted-foreground sm:text-lg"
@@ -144,10 +144,10 @@ export default function LoginPage() {
 
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" data-testid="badge-prototype-note">
-                Prototype mode
+                Demo
               </Badge>
               <span className="text-xs text-muted-foreground" data-testid="text-prototype-note">
-                No real authentication / Firebase in this mockup yet.
+                No real authentication in this demo yet.
               </span>
             </div>
           </div>
@@ -160,7 +160,7 @@ export default function LoginPage() {
                     {mode === "signin" ? "Sign in" : "Create an account"}
                   </div>
                   <div className="text-sm text-muted-foreground" data-testid="text-login-subtitle">
-                    {mode === "signin" ? "Choose your role to see the right experience." : "Join AttendWise to get started."}
+                    {mode === "signin" ? "Choose your role to see the right experience." : "Join VIEW(A) to get started."}
                   </div>
                 </div>
                 <div className="hidden items-center gap-2 rounded-full border bg-background/60 px-3 py-1 text-xs text-muted-foreground sm:flex">
@@ -364,7 +364,7 @@ export default function LoginPage() {
                   </AnimatePresence>
 
                   <div className="text-xs text-muted-foreground" data-testid="text-login-footer">
-                    This is a UI prototype. In a real build, login, role checks, and
+                    This is a UI demo. In a real build, login, role checks, and
                     storage would be handled securely.
                   </div>
                 </div>
