@@ -82,6 +82,20 @@ const classes = [
   { id: "CSD-1", label: "CSD 1st Year" }, { id: "CSD-2", label: "CSD 2nd Year" }, { id: "CSD-3", label: "CSD 3rd Year" }, { id: "CSD-4", label: "CSD 4th Year" },
   // CSM
   { id: "CSM-1", label: "CSM 1st Year" }, { id: "CSM-2", label: "CSM 2nd Year" }, { id: "CSM-3", label: "CSM 3rd Year" }, { id: "CSM-4", label: "CSM 4th Year" },
+  // CAI
+  { id: "CAI-1", label: "CAI 1st Year" }, { id: "CAI-2", label: "CAI 2nd Year" }, { id: "CAI-3", label: "CAI 3rd Year" }, { id: "CAI-4", label: "CAI 4th Year" },
+  // CSC
+  { id: "CSC-1", label: "CSC 1st Year" }, { id: "CSC-2", label: "CSC 2nd Year" }, { id: "CSC-3", label: "CSC 3rd Year" }, { id: "CSC-4", label: "CSC 4th Year" },
+  // IT
+  { id: "IT-1", label: "IT 1st Year" }, { id: "IT-2", label: "IT 2nd Year" }, { id: "IT-3", label: "IT 3rd Year" }, { id: "IT-4", label: "IT 4th Year" },
+  // ECE
+  { id: "ECE-1", label: "ECE 1st Year" }, { id: "ECE-2", label: "ECE 2nd Year" }, { id: "ECE-3", label: "ECE 3rd Year" }, { id: "ECE-4", label: "ECE 4th Year" },
+  // EEE
+  { id: "EEE-1", label: "EEE 1st Year" }, { id: "EEE-2", label: "EEE 2nd Year" }, { id: "EEE-3", label: "EEE 3rd Year" }, { id: "EEE-4", label: "EEE 4th Year" },
+  // MECH
+  { id: "MECH-1", label: "MECH 1st Year" }, { id: "MECH-2", label: "MECH 2nd Year" }, { id: "MECH-3", label: "MECH 3rd Year" }, { id: "MECH-4", label: "MECH 4th Year" },
+  // CIVIL
+  { id: "CIVIL-1", label: "CIVIL 1st Year" }, { id: "CIVIL-2", label: "CIVIL 2nd Year" }, { id: "CIVIL-3", label: "CIVIL 3rd Year" }, { id: "CIVIL-4", label: "CIVIL 4th Year" },
 ];
 
 const students: Student[] = [
@@ -453,6 +467,27 @@ export default function TeacherPage() {
                   </optgroup>
                   <optgroup label="AI & ML (CSM)">
                     {classes.filter(c => c.id.startsWith("CSM")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="AI (CAI)">
+                    {classes.filter(c => c.id.startsWith("CAI")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Cyber Security (CSC)">
+                    {classes.filter(c => c.id.startsWith("CSC")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Information Tech (IT)">
+                    {classes.filter(c => c.id.startsWith("IT")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Electronics (ECE)">
+                    {classes.filter(c => c.id.startsWith("ECE")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Electrical (EEE)">
+                    {classes.filter(c => c.id.startsWith("EEE")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Mechanical (MECH)">
+                    {classes.filter(c => c.id.startsWith("MECH")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  </optgroup>
+                  <optgroup label="Civil (CIVIL)">
+                    {classes.filter(c => c.id.startsWith("CIVIL")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </optgroup>
                 </select>
               </div>
