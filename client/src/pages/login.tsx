@@ -52,12 +52,34 @@ function Feature({
   );
 }
 
+const classes = [
+  // CSE
+  { id: "CSE-1", label: "CSE 1st Year" }, { id: "CSE-2", label: "CSE 2nd Year" }, { id: "CSE-3", label: "CSE 3rd Year" }, { id: "CSE-4", label: "CSE 4th Year" },
+  // CSD
+  { id: "CSD-1", label: "CSD 1st Year" }, { id: "CSD-2", label: "CSD 2nd Year" }, { id: "CSD-3", label: "CSD 3rd Year" }, { id: "CSD-4", label: "CSD 4th Year" },
+  // CSM
+  { id: "CSM-1", label: "CSM 1st Year" }, { id: "CSM-2", label: "CSM 2nd Year" }, { id: "CSM-3", label: "CSM 3rd Year" }, { id: "CSM-4", label: "CSM 4th Year" },
+  // CAI
+  { id: "CAI-1", label: "CAI 1st Year" }, { id: "CAI-2", label: "CAI 2nd Year" }, { id: "CAI-3", label: "CAI 3rd Year" }, { id: "CAI-4", label: "CAI 4th Year" },
+  // CSC
+  { id: "CSC-1", label: "CSC 1st Year" }, { id: "CSC-2", label: "CSC 2nd Year" }, { id: "CSC-3", label: "CSC 3rd Year" }, { id: "CSC-4", label: "CSC 4th Year" },
+  // IT
+  { id: "IT-1", label: "IT 1st Year" }, { id: "IT-2", label: "IT 2nd Year" }, { id: "IT-3", label: "IT 3rd Year" }, { id: "IT-4", label: "IT 4th Year" },
+  // ECE
+  { id: "ECE-1", label: "ECE 1st Year" }, { id: "ECE-2", label: "ECE 2nd Year" }, { id: "ECE-3", label: "ECE 3rd Year" }, { id: "ECE-4", label: "ECE 4th Year" },
+  // EEE
+  { id: "EEE-1", label: "EEE 1st Year" }, { id: "EEE-2", label: "EEE 2nd Year" }, { id: "EEE-3", label: "EEE 3rd Year" }, { id: "EEE-4", label: "EEE 4th Year" },
+  // MECH
+  { id: "MECH-1", label: "MECH 1st Year" }, { id: "MECH-2", label: "MECH 2nd Year" }, { id: "MECH-3", label: "MECH 3rd Year" }, { id: "MECH-4", label: "MECH 4th Year" },
+];
+
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [role, setRole] = useState<Role>("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [classId, setClassId] = useState(classes[0]?.id ?? "CSE-1");
 
   const canContinue = useMemo(() => {
     if (!email.includes("@")) return false;
@@ -186,6 +208,49 @@ export default function LoginPage() {
                       data-testid="input-email"
                     />
                   </div>
+
+                  {role === "student" && (
+                    <div className="grid gap-2">
+                      <Label htmlFor="class" data-testid="label-class">
+                        Class / Section
+                      </Label>
+                      <select 
+                        id="class"
+                        value={classId} 
+                        onChange={(e) => setClassId(e.target.value)}
+                        className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        data-testid="select-class-login"
+                      >
+                        <optgroup label="Computer Science (CSE)">
+                          {classes.filter(c => c.id.startsWith("CSE")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Data Science (CSD)">
+                          {classes.filter(c => c.id.startsWith("CSD")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="AI & ML (CSM)">
+                          {classes.filter(c => c.id.startsWith("CSM")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="AI (CAI)">
+                          {classes.filter(c => c.id.startsWith("CAI")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Cyber Security (CSC)">
+                          {classes.filter(c => c.id.startsWith("CSC")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Information Tech (IT)">
+                          {classes.filter(c => c.id.startsWith("IT")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Electronics (ECE)">
+                          {classes.filter(c => c.id.startsWith("ECE")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Electrical (EEE)">
+                          {classes.filter(c => c.id.startsWith("EEE")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                        <optgroup label="Mechanical (MECH)">
+                          {classes.filter(c => c.id.startsWith("MECH")).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        </optgroup>
+                      </select>
+                    </div>
+                  )}
 
                   <div className="grid gap-2">
                     <Label htmlFor="password" data-testid="label-password">
